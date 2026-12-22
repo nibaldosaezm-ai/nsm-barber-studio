@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NSM Barber Studio — Reserva tu Cita</title>
+
+  <!-- Script oficial de Telegram WebApp -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#0A0A0B',
+            charcoal: '#141416',
+            graphite: '#1C1C20',
+            borderdark: '#2A2A30',
+            gold: {
+              400: '#F0B94C',
+              500: '#D4A017',
+              600: '#B8860B',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #0A0A0B;
+      color: #F4F4F5;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Animación suave entre pasos */
+    .step-panel {
+      display: none;
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+    .step-panel.active {
+      display: block;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Ocultar barra de scroll en selector horizontal de días */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Estilo de ticket perforado */
+    .ticket-divider {
+      position: relative;
+      border-top: 1px dashed #3F3F46;
+    }
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: '';
+      position: absolute;
+      top: -10px;
+      width: 20px;
+      height: 20px;
+      background-color: #0A0A0B;
+      border-radius: 9999px;
+    }
+    .ticket-divider::before { left: -26px; }
+    .ticket-divider::after { right: -26px; }
+
+    /* Estilos de impresión / descarga rápida del ticket */
+    @media print {
+      body * { visibility: hidden; }
+      #ticket-card, #ticket-card * { visibility: visible; }
+      #ticket-card {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #141416 !important;
+        color: #ffffff !important;
+        border: 1px solid #D4A017 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center bg-obsidian text-zinc-100">
+
+  <!-- Contenedor principal optimizado para móvil -->
+  <div class="w-full max-w-md min-h-screen flex flex-col px-4 pt-5 pb-28">
+
+    <!-- Header de marca -->
+    <header class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center shadow-lg shadow-amber-900/30">
+          <!-- Ícono SVG de tijeras/barbería -->
+          <svg class="w-5 h-5 text-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"></circle>
+            <circle cx="6" cy="18" r="3"></circle>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+            <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-wide text-white leading-tight">
+            NSM <span class="text-gold-400">BARBER STUDIO</span>
+          </h1>
+          <p class="text-[11px] text-zinc-400 font-medium">Los Ángeles, Chile • Reserva Online</p>
+        </div>
+      </div>
+
+      <span id="tg-badge" class="hidden text-[10px] font-semibold px-2.5 py-1 rounded-full bg-gold-500/15 text-gold-400 border border-gold-500/30">
+        Telegram
+      </span>
+    </header>
+
+    <!-- Barra de progreso de 4 pasos -->
+    <section id="progress-container" class="mb-6">
+      <div class="flex items-center justify-between text-[11px] font-semibold text-zinc-400 mb-2">
+        <span id="step-label" class="text-gold-400">Paso 1 de 4</span>
+        <span id="step-title-mini">Elegir Barbero</span>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <div id="bar-1" class="h-1.5 rounded-full bg-gold-400 transition-all duration-300"></div>
+        <div id="bar-2" class="h-1.5 rounded-full bg-borderdark transition-all duration-300"></div>
+        <div id="bar-3" class="h-1.5 rounded-full bg-borderdark transition-all duration-300"></div>
+        <div id="bar-4" class="h-1.5 rounded-full bg-borderdark transition-all duration-300"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PASO 1: ELEGIR BARBERO ==================== -->
+    <main class="flex-1">
+      <section id="step-1" class="step-panel active">
+        <h2 class="text-xl font-bold text-white mb-1">Elige tu barbero</h2>
+        <p class="text-xs text-zinc-400 mb-4">Selecciona al profesional de tu preferencia.</p>
+
+        <div id="barbers-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== PASO 2: ELEGIR SERVICIO ==================== -->
+      <section id="step-2" class="step-panel">
+        <h2 class="text-xl font-bold text-white mb-1">Elige tu servicio</h2>
+        <p class="text-xs text-zinc-400 mb-4">Precios en pesos chilenos (CLP) con duración estimada.</p>
+
+        <div id="services-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== PASO 3: ELEGIR DÍA Y HORA ==================== -->
+      <section id="step-3" class="step-panel">
+        <h2 class="text-xl font-bold text-white mb-1">Día y hora</h2>
+        <p class="text-xs text-zinc-400 mb-4">Selecciona una fecha disponible en los próximos 7 días.</p>
+
+        <!-- Selector horizontal de fechas -->
+        <div class="mb-5">
+          <div class="text-xs font-semibold text-zinc-300 uppercase tracking-wider mb-2.5">Fecha</div>
+          <div id="days-list" class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Cuadrícula de horarios -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Horarios</span>
+            <span class="text-[11px] text-zinc-500 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-zinc-700 inline-block"></span> Ocupado
+            </span>
+          </div>
+          <div id="times-grid" class="grid grid-cols-4 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== PASO 4: RESUMEN Y CONFIRMACIÓN ==================== -->
+      <section id="step-4" class="step-panel">
+        <h2 class="text-xl font-bold text-white mb-1">Resumen de tu cita</h2>
+        <p class="text-xs text-zinc-400 mb-4">Revisa los detalles antes de confirmar tu reserva.</p>
+
+        <!-- Tarjeta de resumen -->
+        <div class="bg-charcoal border border-borderdark rounded-2xl p-4 space-y-3.5 mb-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-400">Barbero</span>
+            <span id="sum-barber" class="text-sm font-semibold text-white">—</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-400">Servicio</span>
+            <span id="sum-service" class="text-sm font-semibold text-white text-right">—</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-400">Duración</span>
+            <span id="sum-duration" class="text-sm font-medium text-zinc-300">—</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-zinc-400">Fecha y hora</span>
+            <span id="sum-datetime" class="text-sm font-semibold text-gold-400">—</span>
+          </div>
+          <div class="pt-3 border-t border-borderdark flex items-center justify-between">
+            <span class="text-sm font-semibold text-zinc-200">Total a pagar en local</span>
+            <span id="sum-price" class="text-lg font-extrabold text-gold-400">$0</span>
+          </div>
+        </div>
+
+        <!-- Datos del cliente -->
+        <div class="space-y-3">
+          <div>
+            <label for="client-name" class="block text-xs font-medium text-zinc-300 mb-1.5">Tu nombre</label>
+            <input
+              id="client-name"
+              type="text"
+              placeholder="Ej: Andrés Morales"
+              class="w-full bg-charcoal border border-borderdark focus:border-gold-400 focus:outline-none rounded-xl px-3.5 py-3 text-sm text-white placeholder-zinc-500 transition"
+            />
+          </div>
+          <div>
+            <label for="client-phone" class="block text-xs font-medium text-zinc-300 mb-1.5">Teléfono (opcional)</label>
+            <input
+              id="client-phone"
+              type="tel"
+              placeholder="Ej: +56 9 1234 5678"
+              class="w-full bg-charcoal border border-borderdark focus:border-gold-400 focus:outline-none rounded-xl px-3.5 py-3 text-sm text-white placeholder-zinc-500 transition"
+            />
+          </div>
+        </div>
+
+        <!-- Mensaje de validación en línea (sin alert) -->
+        <p id="validation-msg" class="hidden mt-3 text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2"></p>
+      </section>
+
+      <!-- ==================== PANTALLA DE ÉXITO: TICKET DIGITAL ==================== -->
+      <section id="step-success" class="step-panel">
+        <div class="text-center mb-5">
+          <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center">
+            <svg class="w-7 h-7 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h2 class="text-xl font-extrabold text-white">¡Reserva Confirmada!</h2>
+          <p class="text-xs text-zinc-400 mt-1">Te esperamos en NSM Barber Studio.</p>
+        </div>
+
+        <!-- Comprobante digital -->
+        <div id="ticket-card" class="bg-charcoal border border-gold-500/40 rounded-3xl p-5 shadow-2xl shadow-black/60">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400">Comprobante digital</p>
+              <p class="text-sm font-extrabold text-white">NSM <span class="text-gold-400">BARBER STUDIO</span></p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] uppercase tracking-widest text-zinc-400">Código</p>
+              <p id="ticket-code" class="text-sm font-extrabold text-gold-400 tracking-wider">#NSM-0000</p>
+            </div>
+          </div>
+
+          <div class="ticket-divider my-4"></div>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between">
+              <span class="text-zinc-400 text-xs">Cliente</span>
+              <span id="tkt-client" class="font-semibold text-white">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-400 text-xs">Barbero</span>
+              <span id="tkt-barber" class="font-semibold text-white">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-400 text-xs">Servicio</span>
+              <span id="tkt-service" class="font-semibold text-white text-right">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-400 text-xs">Fecha</span>
+              <span id="tkt-date" class="font-semibold text-gold-400">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-zinc-400 text-xs">Hora</span>
+              <span id="tkt-time" class="font-semibold text-gold-400">—</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-borderdark">
+              <span class="text-zinc-300 text-xs font-semibold">Total</span>
+              <span id="tkt-price" class="font-extrabold text-gold-400 text-base">$0</span>
+            </div>
+          </div>
+
+          <p class="mt-4 text-[10px] text-center text-zinc-500">
+            Presenta este código al llegar • Pago presencial en el local
+          </p>
+        </div>
+
+        <!-- Botones de acción post-reserva -->
+        <div class="mt-5 space-y-2.5">
+          <button
+            onclick="window.print()"
+            class="w-full py-3.5 rounded-2xl bg-graphite hover:bg-zinc-800 border border-borderdark text-sm font-semibold text-white transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Guardar / Imprimir ticket
+          </button>
+
+          <button
+            onclick="closeOrReset()"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-gold-500 to-gold-400 text-obsidian text-sm font-extrabold shadow-lg shadow-amber-900/30 active:scale-[0.98] transition"
+          >
+            Cerrar y volver al chat
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Barra inferior fija de navegación -->
+  <footer id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-obsidian/90 backdrop-blur-md border-t border-borderdark px-4 py-3 flex justify-center">
+    <div class="w-full max-w-md flex items-center gap-3">
+      <button
+        id="btn-back"
+        onclick="prevStep()"
+        class="hidden px-4 py-3.5 rounded-2xl bg-charcoal border border-borderdark text-sm font-semibold text-zinc-200 active:scale-95 transition"
+      >
+        Atrás
+      </button>
+
+      <button
+        id="btn-next"
+        onclick="nextStep()"
+        disabled
+        class="flex-1 py-3.5 rounded-2xl text-sm font-extrabold transition active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed bg-gradient-to-r from-gold-500 to-gold-400 text-obsidian shadow-lg shadow-amber-900/25"
+      >
+        Continuar
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. INTEGRACIÓN CON TELEGRAM WEBAPP
+    // =========================================================================
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    let tgUser = null;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tgUser = tg.initDataUnsafe?.user || null;
+
+      // Mostrar indicador sutil si se abrió dentro de Telegram
+      const badge = document.getElementById('tg-badge');
+      if (badge) badge.classList.remove('hidden');
+
+      // Autocompletar nombre del cliente si viene desde Telegram
+      if (tgUser?.first_name) {
+        const fullName = [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ');
+        document.getElementById('client-name').value = fullName;
+      }
+    }
+
+    // =========================================================================
+    // 2. DATOS DE EJEMPLO (BARBEROS, SERVICIOS Y HORARIOS)
+    // =========================================================================
+    const BARBERS = [
+      {
+        id: 'matias',
+        name: 'Matías Silva',
+        specialty: 'Cortes Fade y Barba',
+        rating: '4.9',
+        reviews: 128,
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80',
+      },
+      {
+        id: 'diego',
+        name: 'Diego Rojas',
+        specialty: 'Estilo Clásico y Navaja',
+        rating: '4.8',
+        reviews: 94,
+        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80',
+      },
+      {
+        id: 'tomas',
+        name: 'Tomás Vera',
+        specialty: 'Diseño Urbano',
+        rating: '5.0',
+        reviews: 76,
+        avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=200&q=80',
+      },
+    ];
+
+    const SERVICES = [
+      { id: 'clasico', name: 'Corte Clásico', price: 10000, duration: 30, desc: 'Tijera y máquina con acabado limpio' },
+      { id: 'corte_barba', name: 'Corte + Perfilado de Barba', price: 15000, duration: 50, desc: 'Servicio completo con toalla tibia' },
+      { id: 'fade', name: 'Degradado / Fade', price: 12000, duration: 40, desc: 'Low, Mid o High fade de precisión' },
+      { id: 'barba_toalla', name: 'Arreglo de Barba y Toalla Caliente', price: 8000, duration: 25, desc: 'Perfilado a navaja y bálsamo premium' },
+    ];
+
+    const ALL_TIMES = ['10:00', '11:00', '12:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
+
+    // Simulación de horarios ya ocupados según índice del día (0 = Hoy, 1 = Mañana, etc.)
+    const BUSY_SLOTS_BY_DAY = {
+      0: ['10:00', '11:00', '17:00'],
+      1: ['12:00', '16:00'],
+      2: ['15:00', '18:00'],
+      3: ['11:00'],
+      4: ['10:00', '19:00'],
+      5: ['12:00', '15:00', '16:00'],
+      6: [],
+    };
+
+    // Estado de la reserva
+    const state = {
+      step: 1,
+      barber: null,
+      service: null,
+      date: null,      // { key, label, fullLabel, dayIndex }
+      time: null,
+    };
+
+    const STEP_TITLES = {
+      1: 'Elegir Barbero',
+      2: 'Elegir Servicio',
+      3: 'Día y Hora',
+      4: 'Confirmación',
+    };
+
+    // Formato de moneda chilena (CLP)
+    function formatCLP(amount) {
+      return '$' + amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    // Generar próximos 7 días en español
+    function getNext7Days() {
+      const days = [];
+      const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+      const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const now = new Date();
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() + i);
+        const dayLabel = i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : dayNames[d.getDay()];
+        const dateNum = d.getDate();
+        const month = monthNames[d.getMonth()];
+        const iso = d.toISOString().split('T')[0];
+
+        days.push({
+          dayIndex: i,
+          key: iso,
+          shortDay: dayLabel,
+          dateNum: dateNum,
+          month: month,
+          fullLabel: `${dayLabel} ${dateNum} ${month}`,
+        });
+      }
+      return days;
+    }
+
+    const NEXT_DAYS = getNext7Days();
+
+    // =========================================================================
+    // 3. RENDERIZADO DE COMPONENTES
+    // =========================================================================
+    function renderBarbers() {
+      const container = document.getElementById('barbers-list');
+      container.innerHTML = BARBERS.map((b) => {
+        const selected = state.barber?.id === b.id;
+        return `
+          <button
+            type="button"
+            onclick="selectBarber('${b.id}')"
+            class="w-full text-left p-3.5 rounded-2xl border transition flex items-center gap-3.5 active:scale-[0.98] ${
+              selected
+                ? 'bg-graphite border-gold-400 shadow-lg shadow-amber-900/20'
+                : 'bg-charcoal border-borderdark hover:border-zinc-600'
+            }"
+          >
+            <img
+              src="${b.avatar}"
+              alt="${b.name}"
+              onerror="this.src='https://placehold.co/100x100/1C1C20/F0B94C?text=${encodeURIComponent(b.name.charAt(0))}'"
+              class="w-14 h-14 rounded-2xl object-cover border ${selected ? 'border-gold-400' : 'border-zinc-700'}"
+            />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-white truncate">${b.name}</h3>
+                <span class="text-xs font-semibold text-gold-400 flex items-center gap-1 shrink-0">
+                  ★ ${b.rating}
+                </span>
+              </div>
+              <p class="text-xs text-zinc-400 mt-0.5 truncate">${b.specialty}</p>
+              <p class="text-[11px] text-zinc-500 mt-1">${b.reviews} reseñas</p>
+            </div>
+            <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+              selected ? 'border-gold-400 bg-gold-400' : 'border-zinc-600'
+            }">
+              ${selected ? '<svg class="w-3 h-3 text-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderServices() {
+      const container = document.getElementById('services-list');
+      container.innerHTML = SERVICES.map((s) => {
+        const selected = state.service?.id === s.id;
+        return `
+          <button
+            type="button"
+            onclick="selectService('${s.id}')"
+            class="w-full text-left p-4 rounded-2xl border transition active:scale-[0.98] ${
+              selected
+                ? 'bg-graphite border-gold-400 shadow-lg shadow-amber-900/20'
+                : 'bg-charcoal border-borderdark hover:border-zinc-600'
+            }"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">${s.name}</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">${s.desc}</p>
+                <span class="inline-block mt-2 text-[11px] font-medium px-2 py-0.5 rounded-md bg-obsidian text-zinc-300 border border-borderdark">
+                  ⏱ ${s.duration} min
+                </span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-base font-extrabold text-gold-400">${formatCLP(s.price)}</span>
+                <div class="mt-2 ml-auto w-5 h-5 rounded-full border-2 flex items-center justify-center ${
+                  selected ? 'border-gold-400 bg-gold-400' : 'border-zinc-600'
+                }">
+                  ${selected ? '<svg class="w-3 h-3 text-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>' : ''}
+                </div>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDays() {
+      if (!state.date) state.date = NEXT_DAYS[0];
+      const container = document.getElementById('days-list');
+      container.innerHTML = NEXT_DAYS.map((d) => {
+        const selected = state.date?.key === d.key;
+        return `
+          <button
+            type="button"
+            onclick="selectDate('${d.key}')"
+            class="shrink-0 w-[68px] py-3 rounded-2xl border text-center transition active:scale-95 ${
+              selected
+                ? 'bg-gradient-to-b from-gold-400 to-gold-500 border-gold-400 text-obsidian shadow-lg shadow-amber-900/25'
+                : 'bg-charcoal border-borderdark text-zinc-200 hover:border-zinc-600'
+            }"
+          >
+            <div class="text-[10px] font-semibold uppercase tracking-wide ${selected ? 'text-obsidian/80' : 'text-zinc-400'}">${d.shortDay}</div>
+            <div class="text-lg font-extrabold leading-tight my-0.5">${d.dateNum}</div>
+            <div class="text-[10px] font-medium ${selected ? 'text-obsidian/80' : 'text-zinc-500'}">${d.month}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTimes() {
+      const container = document.getElementById('times-grid');
+      const busy = BUSY_SLOTS_BY_DAY[state.date?.dayIndex ?? 0] || [];
+
+      container.innerHTML = ALL_TIMES.map((time) => {
+        const isBusy = busy.includes(time);
+        const selected = state.time === time;
+        return `
+          <button
+            type="button"
+            ${isBusy ? 'disabled' : `onclick="selectTime('${time}')"`}
+            class="py-3 rounded-xl text-xs font-bold border transition ${
+              isBusy
+                ? 'bg-charcoal/40 border-borderdark/50 text-zinc-600 line-through cursor-not-allowed'
+                : selected
+                ? 'bg-gold-400 border-gold-400 text-obsidian shadow-md shadow-amber-900/25'
+                : 'bg-charcoal border-borderdark text-white hover:border-gold-500/60 active:scale-95'
+            }"
+          >
+            ${time}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSummary() {
+      document.getElementById('sum-barber').textContent = state.barber?.name || '—';
+      document.getElementById('sum-service').textContent = state.service?.name || '—';
+      document.getElementById('sum-duration').textContent = state.service ? `${state.service.duration} min` : '—';
+      document.getElementById('sum-datetime').textContent =
+        state.date && state.time ? `${state.date.fullLabel} • ${state.time}` : '—';
+      document.getElementById('sum-price').textContent = state.service ? formatCLP(state.service.price) : '$0';
+    }
+
+    // =========================================================================
+    // 4. ACCIONES DE SELECCIÓN
+    // =========================================================================
+    function selectBarber(id) {
+      state.barber = BARBERS.find((b) => b.id === id);
+      renderBarbers();
+      updateNavButtons();
+    }
+
+    function selectService(id) {
+      state.service = SERVICES.find((s) => s.id === id);
+      renderServices();
+      updateNavButtons();
+    }
+
+    function selectDate(key) {
+      state.date = NEXT_DAYS.find((d) => d.key === key);
+      state.time = null; // Reiniciar hora al cambiar de día
+      renderDays();
+      renderTimes();
+      updateNavButtons();
+    }
+
+    function selectTime(time) {
+      state.time = time;
+      renderTimes();
+      updateNavButtons();
+    }
+
+    // =========================================================================
+    // 5. NAVEGACIÓN ENTRE PASOS
+    // =========================================================================
+    function updateUI() {
+      // Mostrar panel activo
+      document.querySelectorAll('.step-panel').forEach((el) => el.classList.remove('active'));
+      const currentPanel = document.getElementById(state.step === 5 ? 'step-success' : `step-${state.step}`);
+      if (currentPanel) currentPanel.classList.add('active');
+
+      // Barra de progreso y footer
+      const progress = document.getElementById('progress-container');
+      const footer = document.getElementById('bottom-nav');
+
+      if (state.step === 5) {
+        progress.classList.add('hidden');
+        footer.classList.add('hidden');
+        return;
+      }
+
+      progress.classList.remove('hidden');
+      footer.classList.remove('hidden');
+
+      document.getElementById('step-label').textContent = `Paso ${state.step} de 4`;
+      document.getElementById('step-title-mini').textContent = STEP_TITLES[state.step];
+
+      for (let i = 1; i <= 4; i++) {
+        const bar = document.getElementById(`bar-${i}`);
+        if (i <= state.step) {
+          bar.classList.remove('bg-borderdark');
+          bar.classList.add('bg-gold-400');
+        } else {
+          bar.classList.remove('bg-gold-400');
+          bar.classList.add('bg-borderdark');
+        }
+      }
+
+      if (state.step === 3) {
+        renderDays();
+        renderTimes();
+      } else if (state.step === 4) {
+        renderSummary();
+      }
+
+      updateNavButtons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavButtons() {
+      const btnBack = document.getElementById('btn-back');
+      const btnNext = document.getElementById('btn-next');
+
+      if (state.step > 1) {
+        btnBack.classList.remove('hidden');
+      } else {
+        btnBack.classList.add('hidden');
+      }
+
+      let canProceed = false;
+      if (state.step === 1) canProceed = Boolean(state.barber);
+      if (state.step === 2) canProceed = Boolean(state.service);
+      if (state.step === 3) canProceed = Boolean(state.date && state.time);
+      if (state.step === 4) canProceed = true;
+
+      btnNext.disabled = !canProceed;
+      btnNext.textContent = state.step === 4 ? 'Confirmar Reserva' : 'Continuar';
+    }
+
+    function prevStep() {
+      if (state.step > 1) {
+        state.step--;
+        updateUI();
+      }
+    }
+
+    function nextStep() {
+      if (state.step < 4) {
+        state.step++;
+        updateUI();
+      } else if (state.step === 4) {
+        confirmBooking();
+      }
+    }
+
+    // =========================================================================
+    // 6. CONFIRMACIÓN Y ENVÍO A TELEGRAM
+    // =========================================================================
+    function generateBookingCode() {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      return `#NSM-${num}`;
+    }
+
+    function confirmBooking() {
+      const nameInput = document.getElementById('client-name');
+      const phoneInput = document.getElementById('client-phone');
+      const validationMsg = document.getElementById('validation-msg');
+
+      const clientName = nameInput.value.trim() || tgUser?.first_name || '';
+      if (!clientName) {
+        validationMsg.textContent = 'Por favor ingresa tu nombre para registrar la reserva.';
+        validationMsg.classList.remove('hidden');
+        nameInput.focus();
+        return;
+      }
+      validationMsg.classList.add('hidden');
+
+      const bookingCode = generateBookingCode();
+      const payload = {
+        code: bookingCode,
+        studio: 'NSM Barber Studio',
+        barber: state.barber.name,
+        service: state.service.name,
+        price_clp: state.service.price,
+        duration_min: state.service.duration,
+        date: state.date.key,
+        date_label: state.date.fullLabel,
+        time: state.time,
+        client_name: clientName,
+        client_phone: phoneInput.value.trim() || null,
+        telegram_user_id: tgUser?.id || null,
+      };
+
+      // Rellenar ticket digital en pantalla
+      document.getElementById('ticket-code').textContent = bookingCode;
+      document.getElementById('tkt-client').textContent = clientName;
+      document.getElementById('tkt-barber').textContent = payload.barber;
+      document.getElementById('tkt-service').textContent = payload.service;
+      document.getElementById('tkt-date').textContent = payload.date_label;
+      document.getElementById('tkt-time').textContent = payload.time;
+      document.getElementById('tkt-price').textContent = formatCLP(payload.price_clp);
+
+      // Enviar datos al bot de Telegram si corre dentro de Telegram Mini App
+      if (tg) {
+        try {
+          tg.sendData(JSON.stringify(payload));
+        } catch (err) {
+          console.warn('No se pudo enviar vía tg.sendData:', err);
+        }
+      }
+
+      // Ir a la pantalla de éxito
+      state.step = 5;
+      updateUI();
+    }
+
+    function closeOrReset() {
+      if (tg) {
+        tg.close();
+      } else {
+        // Si se prueba en un navegador normal, reinicia el flujo
+        state.step = 1;
+        state.barber = null;
+        state.service = null;
+        state.date = NEXT_DAYS[0];
+        state.time = null;
+        renderBarbers();
+        renderServices();
+        updateUI();
+      }
+    }
+
+    // Inicializar vista
+    renderBarbers();
+    renderServices();
+    updateUI();
+  </script>
+</body>
+</html>

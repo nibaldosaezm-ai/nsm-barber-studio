@@ -372,6 +372,14 @@
       return "$" + num.toLocaleString("es-CL");
     }
 
+    function getActiveFilters() {
+      return {
+        search: document.getElementById("searchInput").value.trim(),
+        barber: document.getElementById("barberFilter").value,
+        status: document.getElementById("statusFilter").value
+      };
+    }
+
     function updateKPIsAndShare(rows) {
       const ok = rows.filter(r => r.status === "CONFIRMADA");
       const cancel = rows.filter(r => r.status === "CANCELADA");
@@ -382,19 +390,29 @@
       document.getElementById("kpiCancel").textContent = cancel.length;
       document.getElementById("kpiRevenue").textContent = formatCLP(revenue);
 
+      const f = getActiveFilters();
+      const filterDesc = [
+        f.barber ? `Barbero: ${f.barber}` : "Todos los barberos",
+        f.status ? `Estado: ${f.status}` : "Todos los estados"
+      ].join(" | ");
+
       const detailLines = rows.slice(0, 8).map(r => {
-        const tag = r.status === "CONFIRMADA" ? "[OK]" : "[CANCELADA]";
-        return `${tag} *${r.code}* | ${r.date} ${r.time} | ${r.name} (${r.barber} - ${r.price})`;
+        const tag = r.status === "CONFIRMADA" ? "[CONFIRMADA]" : "[CANCELADA]";
+        return `• *${r.code}* — ${r.date} ${r.time}\n  ${r.name} | ${r.barber} | ${r.price} ${tag}`;
       }).join("\n");
 
       const summaryText =
-        `*RESUMEN NSM BARBER STUDIO*\n` +
-        `-----------------------------\n` +
-        `- Total reservas: *${rows.length}*\n` +
-        `- Confirmadas: *${ok.length}*\n` +
-        `- Canceladas: *${cancel.length}*\n` +
-        `- Ingresos confirmados: *${formatCLP(revenue)}*\n\n` +
-        `*Ultimas reservas:*\n${detailLines}`;
+        `*REPORTE EJECUTIVO — NSM BARBER STUDIO*\n` +
+        `Adjunto el resumen actualizado de la agenda.\n` +
+        `_${filterDesc}_\n` +
+        `──────────────────\n` +
+        `• Total reservas: *${rows.length}*\n` +
+        `• Confirmadas: *${ok.length}*\n` +
+        `• Canceladas: *${cancel.length}*\n` +
+        `• Ingresos confirmados: *${formatCLP(revenue)}*\n` +
+        `──────────────────\n` +
+        `*Detalle reciente:*\n${detailLines}\n\n` +
+        `_Generado automáticamente desde el Panel NSM Barber._`;
 
       document.getElementById("btnWhatsAppShare").href =
         `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
@@ -458,7 +476,7 @@
 
     function requestChatList() {
       if (tg) {
-        tg.sendData(JSON.stringify({ action: "admin_list" }));
+        tg.sendData(JSON.stringify({ action: "admin_list", ...getActiveFilters() }));
         tg.close();
       } else {
         alert("Esta función envía el resumen directamente al chat de Telegram.");
@@ -467,7 +485,7 @@
 
     function requestEmailSummary() {
       if (tg) {
-        tg.sendData(JSON.stringify({ action: "admin_email" }));
+        tg.sendData(JSON.stringify({ action: "admin_email", ...getActiveFilters() }));
         tg.close();
       } else {
         alert("Esta función envía el resumen ejecutivo al correo configurado en .env.");

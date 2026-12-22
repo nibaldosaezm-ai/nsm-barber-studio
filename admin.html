@@ -9,15 +9,16 @@
     :root {
       --gold: #c9921e;
       --gold-light: #e6b84c;
-      --bg: #f3f4f6;
-      --card: #ffffff;
+      --card-bg: rgba(255, 255, 255, 0.78);
       --text: #111827;
-      --muted: #6b7280;
-      --border: #e5e7eb;
+      --muted: #4b5563;
+      --border: rgba(255, 255, 255, 0.85);
       --ok-bg: #dcfce7;
       --ok-text: #166534;
       --cancel-bg: #fee2e2;
       --cancel-text: #991b1b;
+      --pend-bg: #fef3c7;
+      --pend-text: #92400e;
     }
     * {
       box-sizing: border-box;
@@ -26,25 +27,43 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     body {
-      background: var(--bg);
+      min-height: 100vh;
       color: var(--text);
       padding: 16px 14px 40px;
+      position: relative;
+    }
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background-image: url("https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1080&q=80");
+      background-size: cover;
+      background-position: center;
+    }
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.78) 100%);
     }
     .container {
-      max-width: 960px;
+      max-width: 980px;
       margin: 0 auto;
     }
     .header {
-      background: #111827;
+      background: rgba(17, 24, 39, 0.86);
+      backdrop-filter: blur(12px);
       color: #fff;
-      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
       padding: 16px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
     }
     .brand {
       font-size: 20px;
@@ -56,31 +75,52 @@
     }
     .subtitle {
       font-size: 12px;
-      color: #9ca3af;
+      color: #d1d5db;
       margin-top: 2px;
     }
-    .btn-sync {
-      background: linear-gradient(135deg, var(--gold-light), var(--gold));
-      color: #111827;
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-action {
       border: none;
       border-radius: 10px;
-      padding: 9px 14px;
+      padding: 9px 13px;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      color: #111827;
+    }
+    .btn-dark {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .btn-wa {
+      background: #16a34a;
+      color: #fff;
     }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
     }
     .kpi-card {
-      background: var(--card);
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 14px 16px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
     }
     .kpi-label {
       font-size: 11px;
@@ -95,18 +135,21 @@
       margin-top: 4px;
       color: var(--text);
     }
-    .kpi-value.gold {
-      color: var(--gold);
-    }
+    .kpi-value.gold { color: var(--gold); }
+    .kpi-value.pend { color: #b45309; }
+    .kpi-value.ok { color: #166534; }
+    .kpi-value.cancel { color: #991b1b; }
     .filters-card {
-      background: var(--card);
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 12px 14px;
       display: grid;
       grid-template-columns: 1.5fr 1fr 1fr;
       gap: 10px;
       margin-bottom: 16px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
     }
     @media (max-width: 640px) {
       .filters-card {
@@ -118,10 +161,10 @@
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
-      border: 1.5px solid var(--border);
+      border: 1.5px solid rgba(0, 0, 0, 0.1);
       font-size: 13px;
       outline: none;
-      background: #f9fafb;
+      background: rgba(255, 255, 255, 0.85);
     }
     .filters-card input:focus,
     .filters-card select:focus {
@@ -129,11 +172,12 @@
       background: #fff;
     }
     .table-wrap {
-      background: var(--card);
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow-x: auto;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
     }
     table {
       width: 100%;
@@ -141,8 +185,8 @@
       min-width: 680px;
     }
     thead {
-      background: #f9fafb;
-      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.65);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
     }
     th {
       text-align: left;
@@ -155,7 +199,7 @@
     td {
       font-size: 13px;
       padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
       vertical-align: middle;
     }
     tr:last-child td {
@@ -164,10 +208,11 @@
     .code {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-weight: 700;
-      background: #f3f4f6;
+      background: rgba(255, 255, 255, 0.9);
       padding: 3px 7px;
       border-radius: 6px;
       font-size: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
     }
     .badge {
       display: inline-block;
@@ -176,16 +221,11 @@
       font-size: 11px;
       font-weight: 800;
     }
-    .badge.ok {
-      background: var(--ok-bg);
-      color: var(--ok-text);
-    }
-    .badge.cancel {
-      background: var(--cancel-bg);
-      color: var(--cancel-text);
-    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge.cancel { background: var(--cancel-bg); color: var(--cancel-text); }
+    .badge.pend { background: var(--pend-bg); color: var(--pend-text); }
     .wa-link {
-      color: #16a34a;
+      color: #15803d;
       font-weight: 700;
       text-decoration: none;
       font-size: 12px;
@@ -199,13 +239,20 @@
   </style>
 </head>
 <body>
+  <div class="bg-layer"></div>
+  <div class="bg-overlay"></div>
+
   <div class="container">
     <div class="header">
       <div>
         <div class="brand">NSM <span>BARBER</span> — Panel</div>
         <div class="subtitle">Planilla interactiva de reservas en vivo</div>
       </div>
-      <button class="btn-sync" onclick="requestChatList()">📩 Enviar resumen al chat</button>
+      <div class="header-actions">
+        <button class="btn-action btn-gold" onclick="requestChatList()">📩 Chat</button>
+        <button class="btn-action btn-dark" onclick="requestEmailSummary()">📧 Correo</button>
+        <a class="btn-action btn-wa" id="btnWhatsAppShare" href="#" target="_blank">💬 WhatsApp</a>
+      </div>
     </div>
 
     <div class="kpi-grid">
@@ -215,14 +262,18 @@
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Confirmadas</div>
-        <div class="kpi-value" id="kpiOk">0</div>
+        <div class="kpi-value ok" id="kpiOk">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pendientes</div>
+        <div class="kpi-value pend" id="kpiPend">0</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Canceladas</div>
-        <div class="kpi-value" id="kpiCancel">0</div>
+        <div class="kpi-value cancel" id="kpiCancel">0</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Ingresos Confirmados</div>
+        <div class="kpi-label">Ingresos Conf.</div>
         <div class="kpi-value gold" id="kpiRevenue">$0</div>
       </div>
     </div>
@@ -238,6 +289,7 @@
       <select id="statusFilter" onchange="renderTable()">
         <option value="">Todos los estados</option>
         <option value="CONFIRMADA">Confirmadas</option>
+        <option value="PENDIENTE">Pendientes</option>
         <option value="CANCELADA">Canceladas</option>
       </select>
     </div>
@@ -290,15 +342,28 @@
       return "$" + num.toLocaleString("es-CL");
     }
 
-    function updateKPIs(rows) {
+    function updateKPIsAndShare(rows) {
       const ok = rows.filter(r => r.status === "CONFIRMADA");
+      const pend = rows.filter(r => r.status === "PENDIENTE");
       const cancel = rows.filter(r => r.status === "CANCELADA");
       const revenue = ok.reduce((sum, r) => sum + parsePrice(r.price), 0);
 
       document.getElementById("kpiTotal").textContent = rows.length;
       document.getElementById("kpiOk").textContent = ok.length;
+      document.getElementById("kpiPend").textContent = pend.length;
       document.getElementById("kpiCancel").textContent = cancel.length;
       document.getElementById("kpiRevenue").textContent = formatCLP(revenue);
+
+      const summaryText =
+        `📊 *Resumen NSM Barber Studio*\n` +
+        `• Total reservas: ${rows.length}\n` +
+        `• Confirmadas: ${ok.length}\n` +
+        `• Pendientes: ${pend.length}\n` +
+        `• Canceladas: ${cancel.length}\n` +
+        `• Ingresos confirmados: ${formatCLP(revenue)}`;
+
+      document.getElementById("btnWhatsAppShare").href =
+        `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
     }
 
     function renderTable() {
@@ -316,7 +381,7 @@
         return matchQ && matchBarber && matchStatus;
       });
 
-      updateKPIs(filtered);
+      updateKPIsAndShare(filtered);
 
       const tbody = document.getElementById("tableBody");
       const empty = document.getElementById("emptyState");
@@ -331,7 +396,7 @@
       tbody.innerHTML = filtered.map(r => {
         const cleanPhone = String(r.phone || "").replace(/\D/g, "");
         const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : "#";
-        const badgeCls = r.status === "CONFIRMADA" ? "ok" : "cancel";
+        const badgeCls = r.status === "CONFIRMADA" ? "ok" : (r.status === "CANCELADA" ? "cancel" : "pend");
         return `
           <tr>
             <td><span class="code">${r.code}</span></td>
@@ -342,11 +407,11 @@
             <td>${r.barber}</td>
             <td>
               <div>${r.service}</div>
-              <div style="font-size:12px; color:#6b7280; font-weight:600;">${r.price}</div>
+              <div style="font-size:12px; color:#4b5563; font-weight:600;">${r.price}</div>
             </td>
             <td>
               <div style="font-weight:700;">${r.date}</div>
-              <div style="font-size:12px; color:#6b7280;">${r.time}</div>
+              <div style="font-size:12px; color:#4b5563;">${r.time}</div>
             </td>
             <td><span class="badge ${badgeCls}">${r.status}</span></td>
           </tr>
@@ -360,6 +425,15 @@
         tg.close();
       } else {
         alert("Esta función envía el resumen directamente al chat de Telegram.");
+      }
+    }
+
+    function requestEmailSummary() {
+      if (tg) {
+        tg.sendData(JSON.stringify({ action: "admin_email" }));
+        tg.close();
+      } else {
+        alert("Esta función envía el resumen ejecutivo al correo configurado en .env.");
       }
     }
 

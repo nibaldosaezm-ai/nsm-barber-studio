@@ -17,8 +17,6 @@
       --ok-text: #166534;
       --cancel-bg: #fee2e2;
       --cancel-text: #991b1b;
-      --pend-bg: #fef3c7;
-      --pend-text: #92400e;
     }
     * {
       box-sizing: border-box;
@@ -110,7 +108,7 @@
     }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
     }
@@ -136,7 +134,6 @@
       color: var(--text);
     }
     .kpi-value.gold { color: var(--gold); }
-    .kpi-value.pend { color: #b45309; }
     .kpi-value.ok { color: #166534; }
     .kpi-value.cancel { color: #991b1b; }
     .filters-card {
@@ -223,7 +220,6 @@
     }
     .badge.ok { background: var(--ok-bg); color: var(--ok-text); }
     .badge.cancel { background: var(--cancel-bg); color: var(--cancel-text); }
-    .badge.pend { background: var(--pend-bg); color: var(--pend-text); }
     .wa-link {
       color: #15803d;
       font-weight: 700;
@@ -265,10 +261,6 @@
         <div class="kpi-value ok" id="kpiOk">0</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Pendientes</div>
-        <div class="kpi-value pend" id="kpiPend">0</div>
-      </div>
-      <div class="kpi-card">
         <div class="kpi-label">Canceladas</div>
         <div class="kpi-value cancel" id="kpiCancel">0</div>
       </div>
@@ -289,7 +281,6 @@
       <select id="statusFilter" onchange="renderTable()">
         <option value="">Todos los estados</option>
         <option value="CONFIRMADA">Confirmadas</option>
-        <option value="PENDIENTE">Pendientes</option>
         <option value="CANCELADA">Canceladas</option>
       </select>
     </div>
@@ -344,13 +335,11 @@
 
     function updateKPIsAndShare(rows) {
       const ok = rows.filter(r => r.status === "CONFIRMADA");
-      const pend = rows.filter(r => r.status === "PENDIENTE");
       const cancel = rows.filter(r => r.status === "CANCELADA");
       const revenue = ok.reduce((sum, r) => sum + parsePrice(r.price), 0);
 
       document.getElementById("kpiTotal").textContent = rows.length;
       document.getElementById("kpiOk").textContent = ok.length;
-      document.getElementById("kpiPend").textContent = pend.length;
       document.getElementById("kpiCancel").textContent = cancel.length;
       document.getElementById("kpiRevenue").textContent = formatCLP(revenue);
 
@@ -358,7 +347,6 @@
         `📊 *Resumen NSM Barber Studio*\n` +
         `• Total reservas: ${rows.length}\n` +
         `• Confirmadas: ${ok.length}\n` +
-        `• Pendientes: ${pend.length}\n` +
         `• Canceladas: ${cancel.length}\n` +
         `• Ingresos confirmados: ${formatCLP(revenue)}`;
 
@@ -396,7 +384,7 @@
       tbody.innerHTML = filtered.map(r => {
         const cleanPhone = String(r.phone || "").replace(/\D/g, "");
         const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : "#";
-        const badgeCls = r.status === "CONFIRMADA" ? "ok" : (r.status === "CANCELADA" ? "cancel" : "pend");
+        const badgeCls = r.status === "CONFIRMADA" ? "ok" : "cancel";
         return `
           <tr>
             <td><span class="code">${r.code}</span></td>

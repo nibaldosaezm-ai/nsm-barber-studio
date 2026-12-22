@@ -225,6 +225,9 @@
       border-right: 1px solid rgba(0, 0, 0, 0.1);
       white-space: nowrap;
       user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .phone-wrap input {
       border: none !important;
@@ -318,10 +321,10 @@
         <input type="text" id="clientName" placeholder="Ej: Carlos Muñoz" />
       </div>
       <div class="field">
-        <label>Teléfono (8 dígitos)</label>
+        <label>Teléfono (9 dígitos)</label>
         <div class="phone-wrap">
-          <span class="phone-prefix">+56 9</span>
-          <input type="tel" id="clientPhone" maxlength="9" placeholder="1234 5678" oninput="formatPhone(this)" />
+          <span class="phone-prefix">🇨🇱 +56</span>
+          <input type="tel" id="clientPhone" maxlength="11" placeholder="9 8811 0395" oninput="formatPhone(this)" />
         </div>
       </div>
       <div class="field">
@@ -391,10 +394,13 @@
       return busySet.has(`${barberId}|${dateISO}|${time}`);
     }
 
+    // Formato automático: espacio después del 9 y cada 4 dígitos (ej: 9 8811 0395)
     function formatPhone(input) {
-      const digits = input.value.replace(/\D/g, "").slice(0, 8);
-      if (digits.length > 4) {
-        input.value = `${digits.slice(0, 4)} ${digits.slice(4)}`;
+      const digits = input.value.replace(/\D/g, "").slice(0, 9);
+      if (digits.length > 5) {
+        input.value = `${digits.slice(0, 1)} ${digits.slice(1, 5)} ${digits.slice(5)}`;
+      } else if (digits.length > 1) {
+        input.value = `${digits.slice(0, 1)} ${digits.slice(1)}`;
       } else {
         input.value = digits;
       }
@@ -525,12 +531,12 @@
         alert("Por favor ingresa tu nombre.");
         return;
       }
-      if (rawPhone.length !== 8) {
-        alert("Por favor ingresa los 8 dígitos de tu teléfono (sin el +56 9).");
+      if (rawPhone.length !== 9) {
+        alert("Por favor ingresa los 9 dígitos de tu teléfono (ej: 9 8811 0395).");
         return;
       }
 
-      const phone = `+56 9 ${rawPhone.slice(0, 4)} ${rawPhone.slice(4)}`;
+      const phone = `+56 ${rawPhone.slice(0, 1)} ${rawPhone.slice(1, 5)} ${rawPhone.slice(5)}`;
 
       const payload = {
         client_name: clientName,

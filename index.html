@@ -165,4 +165,241 @@
   <div class="container">
     <div class="header">
       <div class="brand">
-        <div class="logo">✂️
+        <div class="logo">✂️</div>
+        <div>
+          <div class="brand-title">NSM <span>BARBER STUDIO</span></div>
+          <div class="brand-sub">Los Ángeles, Chile • Reserva Online</div>
+        </div>
+      </div>
+      <div class="badge">Telegram</div>
+    </div>
+
+    <div class="progress-meta">
+      <span class="step-label" id="stepLabel">Paso 1 de 4</span>
+      <span id="stepName" style="color: var(--muted); font-weight: 600;">Elegir Barbero</span>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-seg active" id="seg1"></div>
+      <div class="progress-seg" id="seg2"></div>
+      <div class="progress-seg" id="seg3"></div>
+      <div class="progress-seg" id="seg4"></div>
+    </div>
+
+    <div class="step active" id="step1">
+      <h2>Elige tu barbero</h2>
+      <p class="subtitle">Selecciona al profesional de tu preferencia.</p>
+      <div id="barbersList"></div>
+    </div>
+
+    <div class="step" id="step2">
+      <h2>Elige el servicio</h2>
+      <p class="subtitle">Todos incluyen lavado y terminación con navaja.</p>
+      <div id="servicesList"></div>
+    </div>
+
+    <div class="step" id="step3">
+      <h2>Fecha y hora</h2>
+      <p class="subtitle">Bloques disponibles cada 30 minutos.</p>
+      <div class="days-row" id="daysRow"></div>
+      <div class="hours-grid" id="hoursGrid"></div>
+    </div>
+
+    <div class="step" id="step4">
+      <h2>Resumen de tu cita</h2>
+      <p class="subtitle">Tu hora quedará confirmada automáticamente al finalizar.</p>
+
+      <div class="summary-box">
+        <div class="summary-row"><span class="summary-label">Barbero</span><strong id="sumBarber">-</strong></div>
+        <div class="summary-row"><span class="summary-label">Servicio</span><strong id="sumService">-</strong></div>
+        <div class="summary-row"><span class="summary-label">Duración</span><strong id="sumDuration">-</strong></div>
+        <div class="summary-row"><span class="summary-label">Fecha y hora</span><strong id="sumDateTime" style="color: var(--gold);">-</strong></div>
+        <div class="summary-row"><span>Total a pagar en local</span><span class="summary-price" id="sumPrice">-</span></div>
+      </div>
+
+      <div class="field">
+        <label for="clientName">Tu nombre <span class="req">*</span></label>
+        <input type="text" id="clientName" placeholder="Ej: Andrés" />
+      </div>
+
+      <div class="field">
+        <label for="clientPhone">Teléfono <span class="req">*</span></label>
+        <div class="phone-group">
+          <div class="phone-prefix">🇨🇱 +56</div>
+          <input type="tel" id="clientPhone" placeholder="9 1234 5678" maxlength="11" inputmode="numeric" />
+        </div>
+        <div class="error-msg" id="phoneError">Ingresa un número válido de 9 dígitos (ej: 9 1234 5678).</div>
+      </div>
+
+      <div class="field">
+        <label for="clientEmail">Correo electrónico <span class="req">*</span></label>
+        <input type="email" id="clientEmail" placeholder="tu.correo@ejemplo.com" />
+        <div class="error-msg" id="emailError">Ingresa un correo electrónico válido.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-inner">
+      <button class="btn btn-secondary" id="btnBack" style="display:none;">Atrás</button>
+      <button class="btn btn-primary" id="btnNext">Continuar</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.expand(); tg.ready(); }
+
+    const barbers = [
+      { id: "matias", name: "Matías Silva", role: "Cortes Fade y Barba", rating: "4.9", reviews: "128 reseñas", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=160&q=80" },
+      { id: "diego", name: "Diego Rojas", role: "Estilo Clásico y Navaja", rating: "4.8", reviews: "94 reseñas", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&q=80" },
+      { id: "tomas", name: "Tomás Vera", role: "Diseño Urbano", rating: "5.0", reviews: "76 reseñas", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=160&q=80" }
+    ];
+
+    const services = [
+      { id: "clasico", name: "Corte Clásico", duration: "30 min", price: "$10.000" },
+      { id: "fade", name: "Corte Fade / Degradado", duration: "40 min", price: "$12.000" },
+      { id: "combo", name: "Corte + Perfilado de Barba", duration: "50 min", price: "$16.000" },
+      { id: "barba", name: "Perfilado de Barba", duration: "25 min", price: "$8.000" }
+    ];
+
+    // Bloques cada 30 minutos
+    const hours = [];
+    for (let h = 10; h <= 19; h++) {
+      hours.push(`${String(h).padStart(2, "0")}:00`);
+      hours.push(`${String(h).padStart(2, "0")}:30`);
+    }
+
+    const stepNames = ["Elegir Barbero", "Elegir Servicio", "Fecha y Hora", "Confirmación"];
+    const state = { step: 1, barber: barbers[0], service: services[0], dateLabel: "", dateISO: "", time: hours[0] };
+
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.first_name) {
+      document.getElementById("clientName").value = tg.initDataUnsafe.user.first_name;
+    }
+
+    // Auto-formato del teléfono chileno: 9 8811 0395
+    const phoneInput = document.getElementById("clientPhone");
+    phoneInput.addEventListener("input", () => {
+      let digits = phoneInput.value.replace(/\D/g, "").slice(0, 9);
+      let formatted = digits;
+      if (digits.length > 5) {
+        formatted = `${digits.slice(0, 1)} ${digits.slice(1, 5)} ${digits.slice(5)}`;
+      } else if (digits.length > 1) {
+        formatted = `${digits.slice(0, 1)} ${digits.slice(1)}`;
+      }
+      phoneInput.value = formatted;
+    });
+
+    const days = [];
+    const dayNames = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const monthNames = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    for (let i = 0; i < 4; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      const iso = d.toISOString().split("T")[0];
+      const label = i === 0 ? `Hoy ${d.getDate()} ${monthNames[d.getMonth()]}` : `${dayNames[d.getDay()]} ${d.getDate()} ${monthNames[d.getMonth()]}`;
+      days.push({ iso, label });
+    }
+    state.dateISO = days[0].iso;
+    state.dateLabel = days[0].label;
+
+    function renderBarbers() {
+      document.getElementById("barbersList").innerHTML = barbers.map(b => `
+        <div class="card ${state.barber.id === b.id ? "selected" : ""}" onclick="selectBarber('${b.id}')">
+          <img class="avatar" src="${b.img}" alt="${b.name}" />
+          <div class="card-info">
+            <div class="card-title">${b.name}</div>
+            <div class="card-desc">${b.role} • ${b.reviews}</div>
+          </div>
+          <div class="card-meta">★ ${b.rating}</div>
+          <div class="check">✓</div>
+        </div>
+      `).join("");
+    }
+
+    function renderServices() {
+      document.getElementById("servicesList").innerHTML = services.map(s => `
+        <div class="card ${state.service.id === s.id ? "selected" : ""}" onclick="selectService('${s.id}')">
+          <div class="card-info">
+            <div class="card-title">${s.name}</div>
+            <div class="card-desc">Duración: ${s.duration}</div>
+          </div>
+          <div class="card-meta">${s.price}</div>
+          <div class="check">✓</div>
+        </div>
+      `).join("");
+    }
+
+    function renderDateTime() {
+      document.getElementById("daysRow").innerHTML = days.map(d => `
+        <div class="chip ${state.dateISO === d.iso ? "selected" : ""}" onclick="selectDate('${d.iso}', '${d.label}')">${d.label}</div>
+      `).join("");
+      document.getElementById("hoursGrid").innerHTML = hours.map(h => `
+        <div class="chip ${state.time === h ? "selected" : ""}" onclick="selectTime('${h}')">${h}</div>
+      `).join("");
+    }
+
+    function updateSummary() {
+      document.getElementById("sumBarber").textContent = state.barber.name;
+      document.getElementById("sumService").textContent = state.service.name;
+      document.getElementById("sumDuration").textContent = state.service.duration;
+      document.getElementById("sumDateTime").textContent = `${state.dateLabel} • ${state.time}`;
+      document.getElementById("sumPrice").textContent = state.service.price;
+    }
+
+    function selectBarber(id) { state.barber = barbers.find(b => b.id === id); renderBarbers(); }
+    function selectService(id) { state.service = services.find(s => s.id === id); renderServices(); }
+    function selectDate(iso, label) { state.dateISO = iso; state.dateLabel = label; renderDateTime(); }
+    function selectTime(h) { state.time = h; renderDateTime(); }
+
+    function updateUI() {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`step${i}`).classList.toggle("active", i === state.step);
+        document.getElementById(`seg${i}`).classList.toggle("active", i <= state.step);
+      }
+      document.getElementById("stepLabel").textContent = `Paso ${state.step} de 4`;
+      document.getElementById("stepName").textContent = stepNames[state.step - 1];
+      document.getElementById("btnBack").style.display = state.step > 1 ? "block" : "none";
+      document.getElementById("btnNext").textContent = state.step === 4 ? "Confirmar Reserva" : "Continuar";
+      if (state.step === 4) updateSummary();
+    }
+
+    document.getElementById("btnBack").onclick = () => { if (state.step > 1) { state.step--; updateUI(); } };
+
+    document.getElementById("btnNext").onclick = () => {
+      if (state.step < 4) { state.step++; updateUI(); return; }
+
+      const nameVal = document.getElementById("clientName").value.trim();
+      const rawPhone = phoneInput.value.replace(/\D/g, "");
+      const emailVal = document.getElementById("clientEmail").value.trim();
+      const phoneError = document.getElementById("phoneError");
+      const emailError = document.getElementById("emailError");
+
+      let valid = true;
+      if (rawPhone.length < 9) { phoneError.style.display = "block"; valid = false; } else { phoneError.style.display = "none"; }
+      if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) { emailError.style.display = "block"; valid = false; } else { emailError.style.display = "none"; }
+      if (!valid) return;
+
+      const formattedPhone = `+56 ${rawPhone.slice(0,1)} ${rawPhone.slice(1,5)} ${rawPhone.slice(5)}`;
+      const payload = {
+        barber: state.barber.name,
+        service: state.service.name,
+        duration: state.service.duration,
+        price: state.service.price,
+        date: state.dateISO,
+        time: state.time,
+        client_name: nameVal || "Cliente",
+        phone: formattedPhone,
+        email: emailVal
+      };
+
+      if (tg) { tg.sendData(JSON.stringify(payload)); tg.close(); }
+      else { alert("Reserva confirmada:\n" + JSON.stringify(payload, null, 2)); }
+    };
+
+    renderBarbers();
+    renderServices();
+    renderDateTime();
+    updateUI();
+  </script>
+</body>
+</html>

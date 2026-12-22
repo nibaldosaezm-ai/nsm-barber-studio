@@ -254,6 +254,68 @@
       color: var(--muted);
       font-size: 14px;
     }
+    /* Modal de vista previa de imagen */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      background: #111827;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 14px;
+      color: #fff;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .modal-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+    .modal-close {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .modal-tip {
+      font-size: 12px;
+      color: #d1d5db;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .modal-img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      display: block;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -284,8 +346,8 @@
           Correo
         </button>
 
-        <!-- Botón Imagen Reporte (para compartir en WhatsApp o Telegram) -->
-        <button type="button" class="btn-action btn-img" id="btnShareImg" onclick="shareReportImage()">
+        <!-- Botón Imagen Reporte -->
+        <button type="button" class="btn-action btn-img" id="btnShareImg" onclick="generateReportImage()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2"/>
             <circle cx="8.5" cy="8.5" r="1.5"/>
@@ -356,12 +418,33 @@
     </div>
   </div>
 
+  <!-- Modal Vista Previa de Imagen -->
+  <div class="modal-backdrop" id="imgModal" onclick="if(event.target===this) closeImgModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">Reporte listo para compartir</div>
+        <button type="button" class="modal-close" onclick="closeImgModal()">X</button>
+      </div>
+      <div class="modal-tip">
+        • <b>PC:</b> Clic derecho en la imagen → <i>Copiar imagen</i> o <i>Guardar como</i> y pégala en WhatsApp/Telegram.<br>
+        • <b>Celular:</b> Mantén presionada la imagen para guardarla o usa el botón <i>Compartir</i>.
+      </div>
+      <img id="previewImg" class="modal-img" alt="Reporte NSM Barber" />
+      <div class="modal-actions">
+        <button type="button" class="btn-action btn-wa" id="btnNativeShare" onclick="shareGeneratedFile()" style="display:none;">Compartir</button>
+        <a id="btnDownloadImg" class="btn-action btn-img" download="reporte-nsm-barber.png">Descargar PNG</a>
+        <button type="button" class="btn-action btn-mail" onclick="closeImgModal()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) { tg.expand(); tg.ready(); }
 
     let allRows = [];
     let currentFiltered = [];
+    let lastGeneratedFile = null;
 
     function loadData() {
       const params = new URLSearchParams(window.location.search);
@@ -420,9 +503,23 @@
       ctx.closePath();
     }
 
-    async function shareReportImage() {
+    function closeImgModal() {
+      document.getElementById("imgModal").style.display = "none";
+    }
+
+    async function shareGeneratedFile() {
+      if (!lastGeneratedFile || !navigator.share) return;
+      try {
+        await navigator.share({
+          files: [lastGeneratedFile],
+          title: "Reporte NSM Barber Studio"
+        });
+      } catch (e) {}
+    }
+
+    async function generateReportImage() {
       const btn = document.getElementById("btnShareImg");
-      const originalText = btn.innerHTML;
+      const originalHtml = btn.innerHTML;
       btn.textContent = "Generando...";
       btn.disabled = true;
 
@@ -457,28 +554,33 @@
         canvas.height = H;
         const ctx = canvas.getContext("2d");
 
-        // Fondo de barbería con overlay oscuro elegante
-        ctx.fillStyle = "#111827";
+        // Fondo oscuro base
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#111827");
+        grad.addColorStop(1, "#090d14");
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, W, H);
+
+        // Intento seguro de dibujar imagen de fondo (si CORS lo permite)
         try {
           const bgImg = new Image();
           bgImg.crossOrigin = "anonymous";
           await new Promise((res, rej) => {
             bgImg.onload = res;
             bgImg.onerror = rej;
+            setTimeout(rej, 2500);
             bgImg.src = "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1080&q=80";
           });
           const scale = Math.max(W / bgImg.width, H / bgImg.height);
           const sw = bgImg.width * scale;
           const sh = bgImg.height * scale;
           ctx.drawImage(bgImg, (W - sw) / 2, (H - sh) / 2, sw, sh);
+          const ov = ctx.createLinearGradient(0, 0, 0, H);
+          ov.addColorStop(0, "rgba(17, 24, 39, 0.84)");
+          ov.addColorStop(1, "rgba(10, 14, 22, 0.94)");
+          ctx.fillStyle = ov;
+          ctx.fillRect(0, 0, W, H);
         } catch (e) {}
-
-        const grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, "rgba(17, 24, 39, 0.86)");
-        grad.addColorStop(1, "rgba(10, 14, 22, 0.94)");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, H);
 
         // Título principal
         ctx.textAlign = "center";
@@ -490,7 +592,7 @@
         ctx.font = "700 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
         ctx.fillText("REPORTE DE AGENDA", W / 2, 152);
 
-        // Cápsula de fecha y filtro
+        // Cápsula fecha y filtro
         drawRoundRect(ctx, 70, 178, W - 140, 56, 14);
         ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
         ctx.fill();
@@ -502,7 +604,7 @@
         ctx.font = "600 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
         ctx.fillText(`${now}   |   Filtro: ${filterDesc}`, W / 2, 215);
 
-        // Sección RESUMEN
+        // RESUMEN
         ctx.textAlign = "left";
         ctx.fillStyle = "#f9fafb";
         ctx.font = "800 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
@@ -538,7 +640,7 @@
           ctx.fillText(k.value, x + 28, y + 84);
         });
 
-        // Sección DETALLE
+        // DETALLE
         ctx.fillStyle = "#f9fafb";
         ctx.font = "800 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
         ctx.fillText("DETALLE", 70, headerH + 34);
@@ -563,7 +665,6 @@
             ctx.font = "800 26px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
             ctx.fillText(r.code, 98, y + 40);
 
-            // Badge estado
             const isOk = r.status === "CONFIRMADA";
             const badgeW = 190;
             drawRoundRect(ctx, W - 98 - badgeW, y + 16, badgeW, 38, 19);
@@ -584,32 +685,33 @@
           });
         }
 
-        // Pie de página
         ctx.textAlign = "center";
         ctx.fillStyle = "#9ca3af";
         ctx.font = "500 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
         ctx.fillText("Emitido desde Panel NSM Barber Studio.", W / 2, H - 36);
 
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-        const file = new File([blob], "reporte-nsm-barber.png", { type: "image/png" });
+        // Convertir a DataURL para mostrar siempre en el modal
+        const dataUrl = canvas.toDataURL("image/png");
+        document.getElementById("previewImg").src = dataUrl;
+        document.getElementById("btnDownloadImg").href = dataUrl;
 
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            files: [file],
-            title: "Reporte NSM Barber Studio",
-            text: `Reporte de agenda (${filterDesc})`
-          });
-        } else {
-          const link = document.createElement("a");
-          link.download = "reporte-nsm-barber.png";
-          link.href = URL.createObjectURL(blob);
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+        // Preparar File para compartir nativo en celular si está disponible
+        try {
+          const res = await fetch(dataUrl);
+          const blob = await res.blob();
+          const file = new File([blob], "reporte-nsm-barber.png", { type: "image/png" });
+          lastGeneratedFile = file;
+          document.getElementById("btnNativeShare").style.display =
+            (navigator.canShare && navigator.canShare({ files: [file] })) ? "inline-flex" : "none";
+        } catch (e) {
+          document.getElementById("btnNativeShare").style.display = "none";
         }
+
+        document.getElementById("imgModal").style.display = "flex";
       } catch (err) {
-        alert("No se pudo generar la imagen. Intenta nuevamente.");
+        alert("Error al generar la imagen: " + err.message);
       } finally {
-        btn.innerHTML = originalText;
+        btn.innerHTML = originalHtml;
         btn.disabled = false;
       }
     }

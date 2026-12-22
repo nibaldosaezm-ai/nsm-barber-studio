@@ -227,7 +227,14 @@
       user-select: none;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
+    }
+    .flag-cl {
+      width: 22px;
+      height: 15px;
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+      flex-shrink: 0;
     }
     .phone-wrap input {
       border: none !important;
@@ -323,8 +330,16 @@
       <div class="field">
         <label>Teléfono (9 dígitos)</label>
         <div class="phone-wrap">
-          <span class="phone-prefix">🇨🇱 +56</span>
-          <input type="tel" id="clientPhone" maxlength="11" placeholder="9 8811 0395" oninput="formatPhone(this)" />
+          <span class="phone-prefix">
+            <svg class="flag-cl" viewBox="0 0 3 2" xmlns="http://www.w3.org/2000/svg" aria-label="Chile">
+              <rect width="3" height="2" fill="#d52b1e"/>
+              <rect width="3" height="1" fill="#ffffff"/>
+              <rect width="1" height="1" fill="#0039a6"/>
+              <polygon points="0.5,0.18 0.57,0.4 0.8,0.4 0.61,0.53 0.68,0.75 0.5,0.62 0.32,0.75 0.39,0.53 0.2,0.4 0.43,0.4" fill="#ffffff"/>
+            </svg>
+            +56
+          </span>
+          <input type="tel" id="clientPhone" maxlength="11" placeholder="1 2345 6789" oninput="formatPhone(this)" />
         </div>
       </div>
       <div class="field">
@@ -394,7 +409,7 @@
       return busySet.has(`${barberId}|${dateISO}|${time}`);
     }
 
-    // Formato automático: espacio después del 9 y cada 4 dígitos (ej: 1 2345 6789)
+    // Formato automático: espacio después del primer dígito y cada 4 dígitos (ej: 1 2345 6789)
     function formatPhone(input) {
       const digits = input.value.replace(/\D/g, "").slice(0, 9);
       if (digits.length > 5) {
@@ -532,7 +547,7 @@
         return;
       }
       if (rawPhone.length !== 9) {
-        alert("Por favor ingresa los 9 dígitos de tu teléfono (ej: 9 8811 0395).");
+        alert("Por favor ingresa los 9 dígitos de tu teléfono (ej: 1 2345 6789).");
         return;
       }
 

@@ -96,10 +96,11 @@
       background: rgba(255, 255, 255, 0.85);
       border: 2px solid transparent;
       border-radius: 14px;
-      padding: 12px 14px;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       cursor: pointer;
       transition: all 0.15s ease;
     }
@@ -107,6 +108,19 @@
       border-color: var(--gold);
       background: #fffdf5;
       box-shadow: 0 4px 12px rgba(201, 146, 30, 0.18);
+    }
+    .barber-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .barber-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--gold);
+      flex-shrink: 0;
     }
     .opt-name {
       font-size: 14px;
@@ -189,6 +203,32 @@
     }
     .field input:focus {
       border-color: var(--gold);
+    }
+    .phone-wrap {
+      display: flex;
+      align-items: center;
+      border-radius: 12px;
+      border: 1.5px solid rgba(0, 0, 0, 0.12);
+      background: rgba(255, 255, 255, 0.95);
+      overflow: hidden;
+    }
+    .phone-wrap:focus-within {
+      border-color: var(--gold);
+    }
+    .phone-prefix {
+      background: rgba(201, 146, 30, 0.14);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 11px 10px 11px 12px;
+      border-right: 1px solid rgba(0, 0, 0, 0.1);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .phone-wrap input {
+      border: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
     }
     .summary-row {
       display: flex;
@@ -277,8 +317,11 @@
         <input type="text" id="clientName" placeholder="Ej: Carlos Muñoz" />
       </div>
       <div class="field">
-        <label>Teléfono</label>
-        <input type="tel" id="clientPhone" placeholder="Ej: +56 9 1234 5678" />
+        <label>Teléfono (8 dígitos)</label>
+        <div class="phone-wrap">
+          <span class="phone-prefix">+56 9</span>
+          <input type="tel" id="clientPhone" maxlength="9" placeholder="1234 5678" oninput="formatPhone(this)" />
+        </div>
       </div>
       <div class="field">
         <label>Correo electrónico (para comprobante)</label>
@@ -298,9 +341,24 @@
     if (tg) { tg.expand(); tg.ready(); }
 
     const barbers = [
-      { id: "matias", name: "Matías Silva", role: "Barbero Senior • Degradados" },
-      { id: "diego", name: "Diego Rojas", role: "Especialista en Barba y Navaja" },
-      { id: "tomas", name: "Tomás Vera", role: "Corte Clásico y Moderno" }
+      {
+        id: "matias",
+        name: "Matías Silva",
+        role: "Barbero Senior • Degradados",
+        photo: "https://images.unsplash.com/photo-1621605815971-fbc98d665033?auto=format&fit=crop&w=200&q=80"
+      },
+      {
+        id: "diego",
+        name: "Diego Rojas",
+        role: "Especialista en Barba y Navaja",
+        photo: "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?auto=format&fit=crop&w=200&q=80"
+      },
+      {
+        id: "tomas",
+        name: "Tomás Vera",
+        role: "Corte Clásico y Moderno",
+        photo: "https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=200&q=80"
+      }
     ];
 
     const services = [
@@ -332,6 +390,15 @@
       return busySet.has(`${barberId}|${dateISO}|${time}`);
     }
 
+    function formatPhone(input) {
+      const digits = input.value.replace(/\D/g, "").slice(0, 8);
+      if (digits.length > 4) {
+        input.value = `${digits.slice(0, 4)} ${digits.slice(4)}`;
+      } else {
+        input.value = digits;
+      }
+    }
+
     let currentStep = 1;
     const state = {
       barber: barbers[0],
@@ -344,9 +411,12 @@
     function renderBarbers() {
       document.getElementById("barbersList").innerHTML = barbers.map(b => `
         <div class="option-card ${state.barber.id === b.id ? "selected" : ""}" onclick="selectBarber('${b.id}')">
-          <div>
-            <div class="opt-name">${b.name}</div>
-            <div class="opt-sub">${b.role}</div>
+          <div class="barber-left">
+            <img class="barber-avatar" src="${b.photo}" alt="${b.name}" />
+            <div>
+              <div class="opt-name">${b.name}</div>
+              <div class="opt-sub">${b.role}</div>
+            </div>
           </div>
           <div style="font-size:18px;">💈</div>
         </div>
@@ -447,13 +517,19 @@
       }
 
       const clientName = document.getElementById("clientName").value.trim();
-      const phone = document.getElementById("clientPhone").value.trim();
+      const rawPhone = document.getElementById("clientPhone").value.replace(/\D/g, "");
       const email = document.getElementById("clientEmail").value.trim();
 
-      if (!clientName || !phone) {
-        alert("Por favor ingresa tu nombre y teléfono.");
+      if (!clientName) {
+        alert("Por favor ingresa tu nombre.");
         return;
       }
+      if (rawPhone.length !== 8) {
+        alert("Por favor ingresa los 8 dígitos de tu teléfono (sin el +56 9).");
+        return;
+      }
+
+      const phone = `+56 9 ${rawPhone.slice(0, 4)} ${rawPhone.slice(4)}`;
 
       const payload = {
         client_name: clientName,

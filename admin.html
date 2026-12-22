@@ -264,7 +264,7 @@
       </div>
       <div class="header-actions">
         <!-- Botón Telegram -->
-        <button class="btn-action btn-tg" onclick="requestChatList()">
+        <button type="button" class="btn-action btn-tg" onclick="requestChatList()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
           </svg>
@@ -272,7 +272,7 @@
         </button>
 
         <!-- Botón Correo -->
-        <button class="btn-action btn-mail" onclick="requestEmailSummary()">
+        <button type="button" class="btn-action btn-mail" onclick="requestEmailSummary()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="2" y="4" width="20" height="16" rx="2"/>
             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
@@ -281,12 +281,12 @@
         </button>
 
         <!-- Botón WhatsApp -->
-        <a class="btn-action btn-wa" id="btnWhatsAppShare" href="#" target="_blank">
+        <button type="button" class="btn-action btn-wa" onclick="shareWhatsApp()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm0 1.67c2.2 0 4.26.86 5.82 2.42a8.225 8.225 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23-1.48 0-2.93-.39-4.19-1.15l-.3-.17-3.12.82.83-3.04-.2-.32a8.188 8.188 0 0 1-1.26-4.38c.01-4.54 3.7-8.24 8.25-8.24zM8.53 7.33c-.16 0-.43.06-.66.31-.22.25-.86.84-.86 2.04s.88 2.36 1 2.52c.13.16 1.72 2.63 4.18 3.69.58.25 1.04.4 1.39.51.59.19 1.12.16 1.54.1.47-.07 1.44-.59 1.65-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.47-.29-.25-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.25-.63.79-.77.96-.14.16-.29.18-.53.06-.25-.12-1.04-.38-1.98-1.22-.73-.65-1.23-1.46-1.37-1.7-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.16.04-.31-.02-.43-.06-.12-.55-1.32-.75-1.81-.2-.48-.4-.41-.55-.42h-.47z"/>
           </svg>
           WhatsApp
-        </a>
+        </button>
       </div>
     </div>
 
@@ -347,6 +347,7 @@
     if (tg) { tg.expand(); tg.ready(); }
 
     let allRows = [];
+    let currentFiltered = [];
 
     function loadData() {
       const params = new URLSearchParams(window.location.search);
@@ -380,7 +381,7 @@
       };
     }
 
-    function updateKPIsAndShare(rows) {
+    function updateKPIs(rows) {
       const ok = rows.filter(r => r.status === "CONFIRMADA");
       const cancel = rows.filter(r => r.status === "CANCELADA");
       const revenue = ok.reduce((sum, r) => sum + parsePrice(r.price), 0);
@@ -389,6 +390,13 @@
       document.getElementById("kpiOk").textContent = ok.length;
       document.getElementById("kpiCancel").textContent = cancel.length;
       document.getElementById("kpiRevenue").textContent = formatCLP(revenue);
+    }
+
+    function shareWhatsApp() {
+      const rows = currentFiltered;
+      const ok = rows.filter(r => r.status === "CONFIRMADA");
+      const cancel = rows.filter(r => r.status === "CANCELADA");
+      const revenue = ok.reduce((sum, r) => sum + parsePrice(r.price), 0);
 
       const f = getActiveFilters();
       const filterDesc = [
@@ -402,36 +410,34 @@
         hour: "2-digit", minute: "2-digit"
       });
 
-      const kpiBlock =
-        "```\n" +
-        `TOTAL      : ${rows.length}\n` +
-        `CONFIRMADA : ${ok.length}\n` +
-        `CANCELADA  : ${cancel.length}\n` +
-        `INGRESOS   : ${formatCLP(revenue)}\n` +
-        "```";
-
       const detailLines = rows.slice(0, 8).map(r => {
-        const statusLabel = r.status === "CONFIRMADA" ? "CONFIRMADA" : "CANCELADA";
         return (
-          `*${r.code}*  |  ${statusLabel}\n` +
-          `Cliente  : ${r.name} (${r.phone})\n` +
-          `Servicio : ${r.service} (${r.price})\n` +
-          `Agenda   : ${r.date} a las ${r.time} — ${r.barber}`
+          `*${r.code}* | ${r.status}\n` +
+          `Cliente: ${r.name} (${r.phone})\n` +
+          `Servicio: ${r.service} (${r.price})\n` +
+          `Agenda: ${r.date} ${r.time} - ${r.barber}`
         );
       }).join("\n\n");
 
       const summaryText =
-        `*NSM BARBER STUDIO — REPORTE DE AGENDA*\n` +
+        `*NSM BARBER STUDIO - REPORTE DE AGENDA*\n` +
         `_${timestamp}_\n` +
         `_Filtro: ${filterDesc}_\n\n` +
-        `*RESUMEN DE INDICADORES*\n` +
-        `${kpiBlock}\n\n` +
-        `*DETALLE DE RESERVAS*\n` +
+        `*RESUMEN*\n` +
+        `• Total reservas: *${rows.length}*\n` +
+        `• Confirmadas: *${ok.length}*\n` +
+        `• Canceladas: *${cancel.length}*\n` +
+        `• Ingresos conf.: *${formatCLP(revenue)}*\n\n` +
+        `*DETALLE*\n` +
         `${detailLines || "Sin registros para este filtro."}\n\n` +
-        `_Emitido automáticamente desde Panel NSM Barber._`;
+        `_Emitido desde Panel NSM Barber._`;
 
-      document.getElementById("btnWhatsAppShare").href =
-        `[https://wa.me/?text=$](https://wa.me/?text=$){encodeURIComponent(summaryText)}`;
+      const url = "[https://api.whatsapp.com/send?text=](https://api.whatsapp.com/send?text=)" + encodeURIComponent(summaryText);
+      if (tg && tg.openLink) {
+        tg.openLink(url);
+      } else {
+        window.open(url, "_blank");
+      }
     }
 
     function renderTable() {
@@ -439,7 +445,7 @@
       const barber = document.getElementById("barberFilter").value;
       const status = document.getElementById("statusFilter").value;
 
-      const filtered = allRows.filter(r => {
+      currentFiltered = allRows.filter(r => {
         const matchQ = !q ||
           r.code.toLowerCase().includes(q) ||
           r.name.toLowerCase().includes(q) ||
@@ -449,19 +455,19 @@
         return matchQ && matchBarber && matchStatus;
       });
 
-      updateKPIsAndShare(filtered);
+      updateKPIs(currentFiltered);
 
       const tbody = document.getElementById("tableBody");
       const empty = document.getElementById("emptyState");
 
-      if (filtered.length === 0) {
+      if (currentFiltered.length === 0) {
         tbody.innerHTML = "";
         empty.style.display = "block";
         return;
       }
 
       empty.style.display = "none";
-      tbody.innerHTML = filtered.map(r => {
+      tbody.innerHTML = currentFiltered.map(r => {
         const cleanPhone = String(r.phone || "").replace(/\D/g, "");
         const waUrl = cleanPhone ? `[https://wa.me/$](https://wa.me/$){cleanPhone}` : "#";
         const badgeCls = r.status === "CONFIRMADA" ? "ok" : "cancel";

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>NSM Barber Studio — Panel de Gestión</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
   <style>
     :root {
       --gold: #c9921e;
@@ -34,7 +34,7 @@
       position: fixed;
       inset: 0;
       z-index: -2;
-      background-image: url("https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1080&q=80");
+      background-image: url("[https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1080&q=80](https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1080&q=80)");
       background-size: cover;
       background-position: center;
     }
@@ -396,26 +396,42 @@
         f.status ? `Estado: ${f.status}` : "Todos los estados"
       ].join(" | ");
 
+      const now = new Date();
+      const timestamp = now.toLocaleString("es-CL", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+
+      const kpiBlock =
+        "```\n" +
+        `TOTAL      : ${rows.length}\n` +
+        `CONFIRMADA : ${ok.length}\n` +
+        `CANCELADA  : ${cancel.length}\n` +
+        `INGRESOS   : ${formatCLP(revenue)}\n` +
+        "```";
+
       const detailLines = rows.slice(0, 8).map(r => {
-        const tag = r.status === "CONFIRMADA" ? "[CONFIRMADA]" : "[CANCELADA]";
-        return `• *${r.code}* — ${r.date} ${r.time}\n  ${r.name} | ${r.barber} | ${r.price} ${tag}`;
-      }).join("\n");
+        const statusLabel = r.status === "CONFIRMADA" ? "CONFIRMADA" : "CANCELADA";
+        return (
+          `*${r.code}*  |  ${statusLabel}\n` +
+          `Cliente  : ${r.name} (${r.phone})\n` +
+          `Servicio : ${r.service} (${r.price})\n` +
+          `Agenda   : ${r.date} a las ${r.time} — ${r.barber}`
+        );
+      }).join("\n\n");
 
       const summaryText =
-        `*REPORTE EJECUTIVO — NSM BARBER STUDIO*\n` +
-        `Adjunto el resumen actualizado de la agenda.\n` +
-        `_${filterDesc}_\n` +
-        `──────────────────\n` +
-        `• Total reservas: *${rows.length}*\n` +
-        `• Confirmadas: *${ok.length}*\n` +
-        `• Canceladas: *${cancel.length}*\n` +
-        `• Ingresos confirmados: *${formatCLP(revenue)}*\n` +
-        `──────────────────\n` +
-        `*Detalle reciente:*\n${detailLines}\n\n` +
-        `_Generado automáticamente desde el Panel NSM Barber._`;
+        `*NSM BARBER STUDIO — REPORTE DE AGENDA*\n` +
+        `_${timestamp}_\n` +
+        `_Filtro: ${filterDesc}_\n\n` +
+        `*RESUMEN DE INDICADORES*\n` +
+        `${kpiBlock}\n\n` +
+        `*DETALLE DE RESERVAS*\n` +
+        `${detailLines || "Sin registros para este filtro."}\n\n` +
+        `_Emitido automáticamente desde Panel NSM Barber._`;
 
       document.getElementById("btnWhatsAppShare").href =
-        `https://wa.me/?text=${encodeURIComponent(summaryText)}`;
+        `[https://wa.me/?text=$](https://wa.me/?text=$){encodeURIComponent(summaryText)}`;
     }
 
     function renderTable() {
@@ -447,7 +463,7 @@
       empty.style.display = "none";
       tbody.innerHTML = filtered.map(r => {
         const cleanPhone = String(r.phone || "").replace(/\D/g, "");
-        const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}` : "#";
+        const waUrl = cleanPhone ? `[https://wa.me/$](https://wa.me/$){cleanPhone}` : "#";
         const badgeCls = r.status === "CONFIRMADA" ? "ok" : "cancel";
         return `
           <tr>

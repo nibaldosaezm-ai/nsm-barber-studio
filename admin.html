@@ -115,6 +115,10 @@
       background: #25D366;
       color: #0b2e13;
     }
+    .btn-img {
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      color: #111827;
+    }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -280,6 +284,16 @@
           Correo
         </button>
 
+        <!-- Botón Imagen Reporte (para compartir en WhatsApp o Telegram) -->
+        <button type="button" class="btn-action btn-img" id="btnShareImg" onclick="shareReportImage()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+          </svg>
+          Imagen PNG
+        </button>
+
         <!-- Botón WhatsApp -->
         <button type="button" class="btn-action btn-wa" onclick="shareWhatsApp()">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -390,6 +404,214 @@
       document.getElementById("kpiOk").textContent = ok.length;
       document.getElementById("kpiCancel").textContent = cancel.length;
       document.getElementById("kpiRevenue").textContent = formatCLP(revenue);
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    async function shareReportImage() {
+      const btn = document.getElementById("btnShareImg");
+      const originalText = btn.innerHTML;
+      btn.textContent = "Generando...";
+      btn.disabled = true;
+
+      try {
+        const rows = currentFiltered.slice(0, 6);
+        const okCount = currentFiltered.filter(r => r.status === "CONFIRMADA").length;
+        const cancelCount = currentFiltered.filter(r => r.status === "CANCELADA").length;
+        const revenue = currentFiltered
+          .filter(r => r.status === "CONFIRMADA")
+          .reduce((sum, r) => sum + parsePrice(r.price), 0);
+
+        const f = getActiveFilters();
+        const filterDesc = [
+          f.barber ? `Barbero: ${f.barber}` : "Todos los barberos",
+          f.status ? `Estado: ${f.status}` : "Todos los estados"
+        ].join(" | ");
+
+        const now = new Date().toLocaleString("es-CL", {
+          day: "2-digit", month: "2-digit", year: "numeric",
+          hour: "2-digit", minute: "2-digit"
+        });
+
+        const W = 1080;
+        const rowH = 152;
+        const headerH = 540;
+        const footerH = 90;
+        const listH = rows.length ? (rows.length * rowH + 60) : 140;
+        const H = headerH + listH + footerH;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+
+        // Fondo de barbería con overlay oscuro elegante
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(0, 0, W, H);
+        try {
+          const bgImg = new Image();
+          bgImg.crossOrigin = "anonymous";
+          await new Promise((res, rej) => {
+            bgImg.onload = res;
+            bgImg.onerror = rej;
+            bgImg.src = "https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1080&q=80";
+          });
+          const scale = Math.max(W / bgImg.width, H / bgImg.height);
+          const sw = bgImg.width * scale;
+          const sh = bgImg.height * scale;
+          ctx.drawImage(bgImg, (W - sw) / 2, (H - sh) / 2, sw, sh);
+        } catch (e) {}
+
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "rgba(17, 24, 39, 0.86)");
+        grad.addColorStop(1, "rgba(10, 14, 22, 0.94)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Título principal
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#e6b84c";
+        ctx.font = "800 54px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("NSM BARBER STUDIO", W / 2, 105);
+
+        ctx.fillStyle = "#f9fafb";
+        ctx.font = "700 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("REPORTE DE AGENDA", W / 2, 152);
+
+        // Cápsula de fecha y filtro
+        drawRoundRect(ctx, 70, 178, W - 140, 56, 14);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#e5e7eb";
+        ctx.font = "600 24px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText(`${now}   |   Filtro: ${filterDesc}`, W / 2, 215);
+
+        // Sección RESUMEN
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#f9fafb";
+        ctx.font = "800 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("RESUMEN", 70, 286);
+
+        const kpis = [
+          { label: "TOTAL RESERVAS", value: String(currentFiltered.length), color: "#e6b84c", bg: "rgba(31,41,55,0.85)", border: "rgba(230,184,76,0.35)" },
+          { label: "CONFIRMADAS", value: String(okCount), color: "#4ade80", bg: "rgba(20,50,35,0.75)", border: "rgba(74,222,128,0.35)" },
+          { label: "CANCELADAS", value: String(cancelCount), color: "#f87171", bg: "rgba(60,24,28,0.75)", border: "rgba(248,113,113,0.35)" },
+          { label: "INGRESOS CONF.", value: formatCLP(revenue), color: "#e6b84c", bg: "rgba(31,41,55,0.85)", border: "rgba(230,184,76,0.45)" },
+        ];
+
+        const cardW = (W - 140 - 24) / 2;
+        const cardH = 104;
+        kpis.forEach((k, i) => {
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+          const x = 70 + col * (cardW + 24);
+          const y = 304 + row * (cardH + 20);
+          drawRoundRect(ctx, x, y, cardW, cardH, 18);
+          ctx.fillStyle = k.bg;
+          ctx.fill();
+          ctx.strokeStyle = k.border;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#d1d5db";
+          ctx.font = "700 21px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          ctx.fillText(k.label, x + 28, y + 38);
+
+          ctx.fillStyle = k.color;
+          ctx.font = "800 42px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          ctx.fillText(k.value, x + 28, y + 84);
+        });
+
+        // Sección DETALLE
+        ctx.fillStyle = "#f9fafb";
+        ctx.font = "800 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("DETALLE", 70, headerH + 34);
+
+        if (rows.length === 0) {
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#9ca3af";
+          ctx.font = "600 26px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          ctx.fillText("No hay reservas para este filtro.", W / 2, headerH + 96);
+        } else {
+          rows.forEach((r, idx) => {
+            const y = headerH + 56 + idx * rowH;
+            drawRoundRect(ctx, 70, y, W - 140, rowH - 18, 16);
+            ctx.fillStyle = "rgba(17, 24, 39, 0.84)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#e6b84c";
+            ctx.font = "800 26px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+            ctx.fillText(r.code, 98, y + 40);
+
+            // Badge estado
+            const isOk = r.status === "CONFIRMADA";
+            const badgeW = 190;
+            drawRoundRect(ctx, W - 98 - badgeW, y + 16, badgeW, 38, 19);
+            ctx.fillStyle = isOk ? "#16a34a" : "#dc2626";
+            ctx.fill();
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "800 18px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+            ctx.fillText(r.status, W - 98 - badgeW / 2, y + 42);
+
+            ctx.textAlign = "left";
+            ctx.fillStyle = "#f3f4f6";
+            ctx.font = "500 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+            ctx.fillText(`Cliente: ${r.name} (${r.phone})`, 98, y + 76);
+            ctx.fillText(`Servicio: ${r.service} (${r.price})`, 98, y + 104);
+            ctx.fillStyle = "#d1d5db";
+            ctx.fillText(`Agenda: ${r.date} ${r.time} — ${r.barber}`, 98, y + 130);
+          });
+        }
+
+        // Pie de página
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#9ca3af";
+        ctx.font = "500 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillText("Emitido desde Panel NSM Barber Studio.", W / 2, H - 36);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        const file = new File([blob], "reporte-nsm-barber.png", { type: "image/png" });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "Reporte NSM Barber Studio",
+            text: `Reporte de agenda (${filterDesc})`
+          });
+        } else {
+          const link = document.createElement("a");
+          link.download = "reporte-nsm-barber.png";
+          link.href = URL.createObjectURL(blob);
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+        }
+      } catch (err) {
+        alert("No se pudo generar la imagen. Intenta nuevamente.");
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
     }
 
     function shareWhatsApp() {

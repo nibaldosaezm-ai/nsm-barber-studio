@@ -422,17 +422,16 @@
   <div class="modal-backdrop" id="imgModal" onclick="if(event.target===this) closeImgModal()">
     <div class="modal-box">
       <div class="modal-header">
-        <div class="modal-title">Reporte listo para compartir</div>
+        <div class="modal-title">Reporte listo para copiar</div>
         <button type="button" class="modal-close" onclick="closeImgModal()">X</button>
       </div>
       <div class="modal-tip">
-        • <b>PC:</b> Clic derecho en la imagen → <i>Copiar imagen</i> o <i>Guardar como</i> y pégala en WhatsApp/Telegram.<br>
-        • <b>Celular:</b> Mantén presionada la imagen para guardarla o usa el botón <i>Compartir</i>.
+        • <b>PC:</b> Pulsa <i>Copiar imagen</i> (o clic derecho → <i>Copiar imagen</i>) y pégala con <b>Ctrl + V</b> en WhatsApp o Telegram.<br>
+        • <b>Celular:</b> Pulsa <i>Copiar imagen</i> o mantén presionada la imagen para guardarla/enviarla.
       </div>
       <img id="previewImg" class="modal-img" alt="Reporte NSM Barber" />
       <div class="modal-actions">
-        <button type="button" class="btn-action btn-wa" id="btnNativeShare" onclick="shareGeneratedFile()" style="display:none;">Compartir</button>
-        <a id="btnDownloadImg" class="btn-action btn-img" download="reporte-nsm-barber.png">Descargar PNG</a>
+        <button type="button" class="btn-action btn-wa" id="btnCopyImg" onclick="copyReportImage()">Copiar imagen</button>
         <button type="button" class="btn-action btn-mail" onclick="closeImgModal()">Cerrar</button>
       </div>
     </div>
@@ -444,7 +443,6 @@
 
     let allRows = [];
     let currentFiltered = [];
-    let lastGeneratedFile = null;
 
     function loadData() {
       const params = new URLSearchParams(window.location.search);
@@ -507,14 +505,18 @@
       document.getElementById("imgModal").style.display = "none";
     }
 
-    async function shareGeneratedFile() {
-      if (!lastGeneratedFile || !navigator.share) return;
+    async function copyReportImage() {
+      const btn = document.getElementById("btnCopyImg");
       try {
-        await navigator.share({
-          files: [lastGeneratedFile],
-          title: "Reporte NSM Barber Studio"
-        });
-      } catch (e) {}
+        const res = await fetch(document.getElementById("previewImg").src);
+        const blob = await res.blob();
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        btn.textContent = "Copiada";
+        setTimeout(() => { btn.textContent = "Copiar imagen"; }, 2000);
+      } catch (e) {
+        btn.textContent = "Usa clic derecho / Mantén presionado";
+        setTimeout(() => { btn.textContent = "Copiar imagen"; }, 2500);
+      }
     }
 
     async function generateReportImage() {
@@ -690,23 +692,8 @@
         ctx.font = "500 22px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
         ctx.fillText("Emitido desde Panel NSM Barber Studio.", W / 2, H - 36);
 
-        // Convertir a DataURL para mostrar siempre en el modal
         const dataUrl = canvas.toDataURL("image/png");
         document.getElementById("previewImg").src = dataUrl;
-        document.getElementById("btnDownloadImg").href = dataUrl;
-
-        // Preparar File para compartir nativo en celular si está disponible
-        try {
-          const res = await fetch(dataUrl);
-          const blob = await res.blob();
-          const file = new File([blob], "reporte-nsm-barber.png", { type: "image/png" });
-          lastGeneratedFile = file;
-          document.getElementById("btnNativeShare").style.display =
-            (navigator.canShare && navigator.canShare({ files: [file] })) ? "inline-flex" : "none";
-        } catch (e) {
-          document.getElementById("btnNativeShare").style.display = "none";
-        }
-
         document.getElementById("imgModal").style.display = "flex";
       } catch (err) {
         alert("Error al generar la imagen: " + err.message);
